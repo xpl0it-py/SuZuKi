@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Ride Console</string>
+    <string name="channel_link">Bike connection</string>
+    <string name="link_connected">Connected to %1$s</string>
+    <string name="link_connecting">Connecting to the bike</string>
+    <string name="disconnect">Disconnect</string>
+</resources>

@@ -1,0 +1,119 @@
+package com.rideconsole.app.ui
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rideconsole.app.LinkState
+import com.rideconsole.app.RideApp
+import com.rideconsole.app.protocol.Frame
+import com.rideconsole.app.service.RideService
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private const val VISIBLE_LOG_LINES = 40
+
+@Composable
+fun SettingsScreen(app: RideApp, modifier: Modifier) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        RiderNameSection(app)
+        BikeSection(app)
+        PacketLogSection(app)
+    }
+}
+
+@Composable
+private fun RiderNameSection(app: RideApp) {
+    val scope = rememberCoroutineScope()
+    val current by app.store.riderName.collectAsStateWithLifecycle(null)
+    var text by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { if (text == null) text = app.store.riderName.first() }
+
+    Section("Rider name") {
+        OutlinedTextField(
+            value = text.orEmpty(),
+            // Only plain characters: the console cannot show others (PROTOCOL.md section 2).
+            onValueChange = { new -> text = new.filter { it in ' '..'~' }.take(Frame.TEXT_LENGTH) },
+            singleLine = true,
+            supportingText = { Text("Up to 20 English letters, digits or symbols. Sent at the next connection.") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { scope.launch { app.store.setRiderName(text.orEmpty()) } },
+            enabled = text != null && text != current,
+        ) { Text("Save name") }
+    }
+}
+
+@Composable
+private fun BikeSection(app: RideApp) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val bike = app.store.bike.collectAsStateWithLifecycle(null).value ?: return
+    Section("Saved bike") {
+        Value("Name", bike.name)
+        Value("Address", bike.mac)
+        SelectionContainer {
+            Text(
+                "Service ${bike.layout.service}\nWrite ${bike.layout.write}\nNotify ${bike.layout.notify}",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        OutlinedButton(onClick = {
+            if (app.state.value.link != LinkState.DISCONNECTED) RideService.disconnect(context)
+            scope.launch { app.store.forgetBike() }
+        }) { Text("Forget this bike") }
+    }
+}
+
+@Composable
+private fun PacketLogSection(app: RideApp) {
+    val context = LocalContext.current
+    val log by app.packetLog.collectAsStateWithLifecycle()
+    Section("Packet log") {
+        Text("TX is phone to bike, RX is bike to phone. Newest first.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                enabled = log.isNotEmpty(),
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, log.joinToString("\n"))
+                    context.startActivity(Intent.createChooser(send, "Share packet log"))
+                },
+            ) { Text("Share") }
+            OutlinedButton(enabled = log.isNotEmpty(), onClick = { app.packetLog.value = emptyList() }) {
+                Text("Clear")
+            }
+        }
+        Text(
+            log.takeLast(VISIBLE_LOG_LINES).asReversed().joinToString("\n").ifEmpty { "Nothing yet" },
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+        )
+    }
+}

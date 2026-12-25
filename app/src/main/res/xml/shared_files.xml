@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder that can be shared with other apps, one file at a time. -->
+<paths>
+    <files-path
+        name="sessions"
+        path="sessions/" />
+</paths>

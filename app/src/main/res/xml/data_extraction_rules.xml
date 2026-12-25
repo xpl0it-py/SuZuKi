@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Recordings can exceed the 25 MB backup limit, which would stop the backup altogether. -->
+        <exclude
+            domain="file"
+            path="sessions/" />
+    </cloud-backup>
+</data-extraction-rules>

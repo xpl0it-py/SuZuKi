@@ -1,0 +1,60 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific config (SDK path)
+local.properties
+
+# Native builds
+.externalNativeBuild/
+.cxx/
+
+# Built artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Signing keys and secrets - never commit
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+secrets.properties
+.env
+.env.*
+
+# Android Studio / IntelliJ (per-user files; shared settings stay tracked)
+*.iml
+/.idea/caches/
+/.idea/libraries/
+/.idea/shelf/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deploymentTargetDropDown.xml
+/captures/
+
+# Logs and profiling
+*.log
+*.hprof
+hs_err_pid*
+
+# Claude Code per-user settings
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Ride recordings: personal data, keep them on this PC only
+/sample_rides/
+
+# Private notes, keep them on this PC only
+notes/
