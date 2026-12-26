@@ -42,6 +42,17 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- Reads calls and messages, only after the user turns on "Notification access". -->
+        <service
+            android:name=".alerts.AlertListenerService"
+            android:exported="false"
+            android:label="@string/alert_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

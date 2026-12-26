@@ -93,6 +93,7 @@ private fun LiveData(data: BikeData?) {
         Value("Trip B", data.tripBKm?.let { "$it km" })
         if (data.batteryPercent != null) Value("Battery", "${data.batteryPercent}%")
         else Value("Fuel", "${data.fuelBars} of 6")
+        data.engineTempC?.let { Value("Engine temperature (likely)", "$it °C") }
     }
 }
 

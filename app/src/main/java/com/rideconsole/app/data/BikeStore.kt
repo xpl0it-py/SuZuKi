@@ -35,6 +35,17 @@ class BikeStore(context: Context) {
     /** True after the rider pressed Disconnect, so the app doesn't reconnect against their wish. */
     val userDisconnected: Flow<Boolean> = store.data.map { it[USER_DISCONNECTED] ?: false }
 
+    val callAlerts: Flow<Boolean> = store.data.map { it[CALL_ALERTS] ?: true }
+    val messageAlerts: Flow<Boolean> = store.data.map { it[MESSAGE_ALERTS] ?: true }
+
+    suspend fun setCallAlerts(value: Boolean) {
+        store.edit { it[CALL_ALERTS] = value }
+    }
+
+    suspend fun setMessageAlerts(value: Boolean) {
+        store.edit { it[MESSAGE_ALERTS] = value }
+    }
+
     suspend fun saveBike(bike: SavedBike) {
         store.edit {
             it[MAC] = bike.mac
@@ -65,6 +76,8 @@ class BikeStore(context: Context) {
         val WRITE = stringPreferencesKey("write_uuid")
         val NOTIFY = stringPreferencesKey("notify_uuid")
         val RIDER = stringPreferencesKey("rider_name")
+        val CALL_ALERTS = booleanPreferencesKey("call_alerts")
+        val MESSAGE_ALERTS = booleanPreferencesKey("message_alerts")
         val USER_DISCONNECTED = booleanPreferencesKey("user_disconnected")
     }
 }

@@ -6,6 +6,8 @@ enum class BikeModel(
     private val codes: List<String>,
     val isTft: Boolean = false,
     val isElectric: Boolean = false,
+    /** Byte 25 is a temperature instead of the start of the consumption (PROTOCOL.md section 10). */
+    val sendsTemperature: Boolean = false,
 ) {
     E_ACCESS("e-ACCESS", listOf("CE"), isTft = true, isElectric = true),
     ACCESS_TFT("Access-TFT Edition", listOf("CS0"), isTft = true),
@@ -17,7 +19,7 @@ enum class BikeModel(
     BURGMAN_EX("Burgman Street EX", listOf("BS31", "BS32")),
     V_STROM_SX("V-STROM SX", listOf("BM01")),
     GIXXER("GIXXER / GIXXER SF", listOf("BM11")),
-    GIXXER_250("GIXXER 250 / SF 250 / FFV", listOf("BM21", "BM22")),
+    GIXXER_250("GIXXER 250 / SF 250 / FFV", listOf("BM21", "BM22"), sendsTemperature = true),
     UNKNOWN("Unknown model", emptyList());
 
     companion object {

@@ -25,7 +25,7 @@ data class SessionInfo(val file: File, val sizeBytes: Long) {
 data class SessionText(val header: List<String>, val lastLines: List<String>, val totalLines: Int)
 
 /**
- * Saves every message from the console to one text file per session. Messages we don't understand
+ * Saves every message from and to the console in one text file per session. Messages we don't understand
  * are saved too, because finding out what they mean is the purpose of these files.
  *
  * Call it from one thread. The disk work happens in the background, in order.
@@ -75,6 +75,14 @@ class SessionRecorder(
 
     /** [data] is null when the message is not a valid, known one. */
     fun record(bytes: ByteArray, data: BikeData?) = append(line(clock(), bytes, data) + "\n")
+
+    /** A packet sent to the bike. [ok] is false when Bluetooth could not deliver it. */
+    fun sent(bytes: ByteArray, ok: Boolean) =
+        append("${clock().format(lineTime)}\t${sentLabel(ok)}\t${bytes.toHex()}\t${printable(bytes)}\n")
+
+    /** Calls and messages: the file can be shared, so the name inside the packet is left out. */
+    fun sentPrivate(type: Char, ok: Boolean) =
+        append("${clock().format(lineTime)}\t${sentLabel(ok)}\talert type $type (name hidden)\n")
 
     fun stop() {
         if (_current.value == null) return
@@ -141,6 +149,7 @@ class SessionRecorder(
             |# Ride Console session, started ${start.format(lineTime)}
             |# Bike: ${bike.model.displayName} (${bike.name}), inverted checksum: ${bike.invertedChecksum}
             |# Columns, separated by tabs: time, OK or UNKNOWN, raw bytes (hex), raw bytes as text, decoded values
+            |# TX = sent by the phone, TX FAILED = could not be sent, all other lines come from the bike
             |# UNKNOWN = damaged, or a message type the app does not know yet
             |# byte23 is sent by the bike, but its meaning is not known
             |# Bluetooth channels of the console:
@@ -149,12 +158,15 @@ class SessionRecorder(
             |
         """.trimMargin()
 
+        private fun sentLabel(ok: Boolean) = if (ok) "TX" else "TX FAILED"
+
+        private fun printable(bytes: ByteArray) = bytes.map { it.toInt().toChar() }
+            .joinToString("") { if (it in ' '..'~') it.toString() else "." }
+
         /** One message as text. */
         fun line(time: LocalDateTime, bytes: ByteArray, data: BikeData?): String {
-            val text = bytes.map { it.toInt().toChar() }
-                .joinToString("") { if (it in ' '..'~') it.toString() else "." }
             val columns = mutableListOf(
-                time.format(lineTime), if (data == null) "UNKNOWN" else "OK", bytes.toHex(), text,
+                time.format(lineTime), if (data == null) "UNKNOWN" else "OK", bytes.toHex(), printable(bytes),
             )
             if (data != null) {
                 columns += listOf(
@@ -165,6 +177,7 @@ class SessionRecorder(
                     "fuel_bars" to data.fuelBars,
                     "battery_percent" to data.batteryPercent,
                     "consumption" to data.consumption,
+                    "engine_temp_c" to data.engineTempC,
                     "byte23" to byteArrayOf(bytes[23]).toHex(),
                 ).joinToString(" ") { (name, value) -> "$name=${value ?: "-"}" }
             }

@@ -80,7 +80,8 @@ class ProtocolRulesTest {
             assertEquals(5.6, data.tripBKm!!, 0.0)
             assertEquals(4, data.fuelBars)
             assertNull(data.batteryPercent)
-            assertEquals(1.0, data.consumption, 0.0)
+            assertEquals(1.0, data.consumption!!, 0.0)
+            assertNull(data.engineTempC)
         }
     }
 
@@ -90,8 +91,18 @@ class ProtocolRulesTest {
         val data = BikeDataParser.parse(bikePacket(false, 64 + 80, 10_000), electric)!!
         assertEquals(80, data.batteryPercent)
         assertNull(data.fuelBars)
-        assertEquals(1.0, data.consumption, 0.0)
+        assertEquals(1.0, data.consumption!!, 0.0)
         assertEquals(0, BikeDataParser.parse(bikePacket(false, 0xFF), BikeProfile("SBM010000000"))!!.fuelBars)
+    }
+
+    @Test
+    fun gixxer250SendsTemperatureInsteadOfConsumption() {
+        val bike = BikeProfile("SBM210000000")
+        fun parse(last3: Int) = BikeDataParser.parse(bikePacket(false, '4'.code, last3), bike)!!
+        assertEquals(26, parse(0x1AFFFF).engineTempC)
+        assertEquals(75, parse(0x4BFFFF).engineTempC)
+        assertNull(parse(0x4BFFFF).consumption)
+        assertNull(parse(0xFFFFFF).engineTempC)
     }
 
     @Test

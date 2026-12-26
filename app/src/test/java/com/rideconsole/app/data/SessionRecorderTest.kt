@@ -59,6 +59,17 @@ class SessionRecorderTest {
     }
 
     @Test
+    fun savesSentPacketsButNotTheNamesInAlerts() = runBlocking {
+        recorder.linkUp(bike, "")
+        recorder.sent(byteArrayOf(0x33, 0x01), ok = true)
+        recorder.sent(byteArrayOf(0x33), ok = false)
+        recorder.sentPrivate('2', ok = true)
+        waitForDisk()
+        val lines = recorder.read(recorder.list().single().file).lastLines.map { it.substringAfter("\t") }
+        assertEquals(listOf("TX\t33 01\t3.", "TX FAILED\t33\t3", "TX\talert type 2 (name hidden)"), lines)
+    }
+
+    @Test
     fun shortDropContinuesButLongDropStartsANewSession() = runBlocking {
         recorder.linkUp(bike, "")
         recorder.linkLost()

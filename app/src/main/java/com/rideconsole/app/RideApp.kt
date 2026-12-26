@@ -1,6 +1,7 @@
 package com.rideconsole.app
 
 import android.app.Application
+import com.rideconsole.app.alerts.BikeAlert
 import com.rideconsole.app.data.BikeStore
 import com.rideconsole.app.data.SessionRecorder
 import com.rideconsole.app.navigation.NavState
@@ -9,6 +10,8 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -30,6 +33,11 @@ class RideApp : Application() {
     // Not tied to the service, so the last lines are still written after the service has stopped.
     val recorder by lazy { SessionRecorder(filesDir.resolve("sessions"), CoroutineScope(SupervisorJob())) }
     val state = MutableStateFlow(RideState())
+
+    /** Calls and messages for the console. Without a connected bike nobody listens and they are dropped. */
+    val alerts = MutableSharedFlow<BikeAlert>(
+        extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
     val packetLog = MutableStateFlow<List<String>>(emptyList())
 
     fun logPacket(line: String) {

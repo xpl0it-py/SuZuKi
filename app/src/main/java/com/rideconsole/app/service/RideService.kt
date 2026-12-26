@@ -24,6 +24,7 @@ import com.rideconsole.app.LinkState
 import com.rideconsole.app.R
 import com.rideconsole.app.RideApp
 import com.rideconsole.app.RideState
+import com.rideconsole.app.alerts.BikeAlert
 import com.rideconsole.app.ble.BikeConnection
 import com.rideconsole.app.ble.GattLayout
 import com.rideconsole.app.data.SavedBike
@@ -241,6 +242,7 @@ class RideService : LifecycleService() {
         sessionJob = lifecycleScope.launch {
             launch { sendPhoneStatus(packets, sameBike) }
             launch { sendNavigation(packets, sameBike) }
+            launch { app.alerts.collect { sendAlert(packets, it) } }
         }
     }
 
@@ -281,6 +283,31 @@ class RideService : LifecycleService() {
         }
     }
 
+    /** PROTOCOL.md sections 7-9. Navigation and status packets continue in between. */
+    private suspend fun sendAlert(packets: PacketBuilder, alert: BikeAlert) {
+        when (alert) {
+            is BikeAlert.Ringing -> sendCall(packets.call(alert.caller, alert.source, ringing = true))
+            is BikeAlert.RingingEnded -> sendCall(packets.call(alert.caller, alert.source, ringing = false))
+            is BikeAlert.MissedCall -> sendCall(packets.missedCall(alert.caller, alert.source, alert.count))
+            // PROVISIONAL: the meaning of the flag is unknown; "Y" is what the test vector uses.
+            is BikeAlert.Message ->
+                sendPrivate(packets.message(alert.sender, alert.source, alert.unread, flag = true))
+        }
+    }
+
+    private suspend fun sendCall(bytes: ByteArray) = repeat(CALL_REPEATS) {
+        sendPrivate(bytes)
+        delay(NAV_INTERVAL_MS)
+    }
+
+    /** The packet log and the ride file can be shared, so names of callers and senders must not end up in it. */
+    private suspend fun sendPrivate(bytes: ByteArray) {
+        val ok = connection?.send(bytes) ?: false
+        val type = bytes[1].toInt().toChar()
+        app.recorder.sentPrivate(type, ok)
+        app.logPacket("${if (ok) "TX" else "TX FAILED"} alert type $type (name hidden)")
+    }
+
     private fun PacketBuilder.navigation(nav: NavState, navigating: Boolean) =
         navigation(nav.turn, nav.metersToTurn, nav.metersRemaining, nav.eta, nav.status, navigating)
 
@@ -289,6 +316,7 @@ class RideService : LifecycleService() {
 
     private suspend fun send(bytes: ByteArray) {
         val ok = connection?.send(bytes) ?: false
+        app.recorder.sent(bytes, ok)
         app.logPacket("${if (ok) "TX" else "TX FAILED"} ${bytes.toHex()}")
     }
 
@@ -359,6 +387,7 @@ class RideService : LifecycleService() {
         private const val STATUS_INTERVAL_MS = 1_000L
         private const val NAV_INTERVAL_MS = 200L
         private const val NAME_REPEATS = 3
+        private const val CALL_REPEATS = 3
         private const val NAV_END_REPEATS = 10
         private const val NAV_END_WAIT_MS = 4_000L
         private const val RETRY_MS = 5_000L

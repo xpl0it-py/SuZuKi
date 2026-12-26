@@ -72,8 +72,6 @@ class PacketBuilder(private val bike: BikeProfile) {
             putAscii(27, if (sameBikeAsLastTime) "R" else "F")
         }
 
-    // The packets below are ready and tested, but nothing in this version sends them.
-
     /** Type 2, PROTOCOL.md section 7. */
     fun call(caller: String, source: CallSource, ringing: Boolean): ByteArray =
         Frame.build('2', inverted) {

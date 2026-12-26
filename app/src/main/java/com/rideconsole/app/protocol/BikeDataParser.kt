@@ -10,7 +10,10 @@ data class BikeData(
     val fuelBars: Int?,
     /** Battery percentage, only on the electric model. */
     val batteryPercent: Int?,
-    val consumption: Double,
+    /** Null on models that send a temperature instead. */
+    val consumption: Double?,
+    /** Probably the engine temperature: seen rising from 26 to 75 after a cold start. */
+    val engineTempC: Int?,
 )
 
 /** Reads type 7 packets (PROTOCOL.md section 10). */
@@ -20,6 +23,7 @@ object BikeDataParser {
         if (!Frame.isValid(bytes, '7', bike.invertedChecksum)) return null
 
         val electric = bike.model.isElectric
+        val temperature = bike.model.sendsTemperature
         val level = bytes[24].toInt() and 0xFF
         val rawConsumption = (25..27).fold(0) { acc, i -> (acc shl 8) or (bytes[i].toInt() and 0xFF) }
         return BikeData(
@@ -29,7 +33,8 @@ object BikeDataParser {
             tripBKm = bytes.digits(17, 6)?.div(10.0),
             fuelBars = if (electric) null else if (level in '1'.code..'6'.code) level - '0'.code else 0,
             batteryPercent = if (electric) (level - 64).coerceIn(0, 100) else null,
-            consumption = rawConsumption / if (electric) 10000.0 else 20480.0,
+            consumption = if (temperature) null else rawConsumption / if (electric) 10000.0 else 20480.0,
+            engineTempC = if (temperature) (bytes[25].toInt() and 0xFF).takeIf { it != 0xFF } else null,
         )
     }
 
